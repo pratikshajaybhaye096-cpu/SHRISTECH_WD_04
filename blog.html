@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Blog CMS</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    color:#e2e8f0;
+}
+
+.page{display:none;padding:20px;}
+.active{display:block;}
+
+h1{color:#38bdf8;}
+
+.card{
+    background:#1e293b;
+    padding:15px;
+    border-radius:10px;
+    margin:10px 0;
+}
+
+button{
+    padding:8px 14px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    margin:5px 3px;
+}
+
+.btn-primary{background:#38bdf8;color:#000;}
+.btn-danger{background:#ef4444;color:#fff;}
+.btn-secondary{background:#64748b;color:#fff;}
+
+input,textarea{
+    width:100%;
+    padding:8px;
+    margin:8px 0;
+    border-radius:6px;
+    border:1px solid #334155;
+    background:#0f172a;
+    color:white;
+}
+
+a{color:#38bdf8;text-decoration:none;}
+
+@media(max-width:600px){
+    body{font-size:14px;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="login" class="page active">
+    <h1>Admin Login</h1>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <button class="btn-primary" onclick="login()">Login</button>
+</div>
+
+<!-- HOME PAGE -->
+<div id="home" class="page">
+    <h1>Blog Posts</h1>
+    <button class="btn-primary" onclick="openAdmin()">Admin Panel</button>
+    <div id="blogList"></div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="admin" class="page">
+    <h1>Admin Panel</h1>
+    <button class="btn-secondary" onclick="logout()">Logout</button>
+    <button class="btn-primary" onclick="showAdd()">Add Blog</button>
+    <div id="adminList"></div>
+</div>
+
+<!-- ADD EDIT PAGE -->
+<div id="addEdit" class="page">
+    <h1 id="formTitle">Add Blog</h1>
+    <input type="text" id="title" placeholder="Blog Title">
+    <textarea id="content" rows="5" placeholder="Blog Content"></textarea>
+    <button class="btn-primary" onclick="saveBlog()">Save</button>
+    <button class="btn-secondary" onclick="showAdmin()">Cancel</button>
+</div>
+
+<script>
+
+// LOGIN CONFIG
+const ADMIN_USERNAME="admin";
+const ADMIN_PASSWORD="pratiksha@2026";
+
+let blogs=JSON.parse(localStorage.getItem("blogs"))||[];
+let editId=null;
+
+// PAGE SWITCH
+function showPage(id){
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+// LOGIN
+function login(){
+    const u=document.getElementById("username").value;
+    const p=document.getElementById("password").value;
+
+    if(u===ADMIN_USERNAME && p===ADMIN_PASSWORD){
+        localStorage.setItem("login","true");
+        showHome();
+    }else{
+        alert("Wrong Username or Password");
+    }
+}
+
+function logout(){
+    localStorage.removeItem("login");
+    showPage("login");
+}
+
+function openAdmin(){
+    if(localStorage.getItem("login")==="true"){
+        showAdmin();
+    }else{
+        showPage("login");
+    }
+}
+
+// HOME
+function showHome(){
+    showPage("home");
+    renderBlogs();
+}
+
+function renderBlogs(){
+    const list=document.getElementById("blogList");
+    list.innerHTML="";
+    blogs.forEach(b=>{
+        list.innerHTML+=`
+        <div class="card">
+        <h3>${b.title}</h3>
+        <p>${b.content}</p>
+        </div>`;
+    });
+}
+
+// ADMIN
+function showAdmin(){
+    showPage("admin");
+    renderAdmin();
+}
+
+function renderAdmin(){
+    const list=document.getElementById("adminList");
+    list.innerHTML="";
+    blogs.forEach(b=>{
+        list.innerHTML+=`
+        <div class="card">
+        <b>${b.title}</b><br>
+        <button class="btn-primary" onclick="editBlog(${b.id})">Edit</button>
+        <button class="btn-danger" onclick="deleteBlog(${b.id})">Delete</button>
+        </div>`;
+    });
+}
+
+// ADD
+function showAdd(){
+    editId=null;
+    document.getElementById("title").value="";
+    document.getElementById("content").value="";
+    document.getElementById("formTitle").innerText="Add Blog";
+    showPage("addEdit");
+}
+
+// SAVE
+function saveBlog(){
+    const title=document.getElementById("title").value;
+    const content=document.getElementById("content").value;
+
+    if(editId){
+        blogs=blogs.map(b=>b.id===editId?{...b,title,content}:b);
+    }else{
+        blogs.push({id:Date.now(),title,content});
+    }
+
+    localStorage.setItem("blogs",JSON.stringify(blogs));
+    showAdmin();
+}
+
+// EDIT
+function editBlog(id){
+    const blog=blogs.find(b=>b.id===id);
+    editId=id;
+    document.getElementById("title").value=blog.title;
+    document.getElementById("content").value=blog.content;
+    document.getElementById("formTitle").innerText="Edit Blog";
+    showPage("addEdit");
+}
+
+// DELETE
+function deleteBlog(id){
+    if(confirm("Delete this blog?")){
+        blogs=blogs.filter(b=>b.id!==id);
+        localStorage.setItem("blogs",JSON.stringify(blogs));
+        renderAdmin();
+    }
+}
+
+// INITIAL
+if(localStorage.getItem("login")==="true"){
+    showHome();
+}else{
+    showPage("login");
+}
+
+</script>
+
+</body>
+</html>
